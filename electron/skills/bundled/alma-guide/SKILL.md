@@ -24,6 +24,9 @@ Order of trust when answering:
 4. Only then search the app's files. Don't guess a menu path: if none of the
    above names it, say you're not sure where it is.
 
+Most of these questions need one or two lookups. When they are answered, stop:
+don't go on to read Alma's own program files or change other settings.
+
 ## Desktop app
 
 ### Window layout
@@ -43,7 +46,13 @@ Order of trust when answering:
     next one.
 - **Chat** (middle): the conversation. Cmd/Ctrl+Alt+↑/↓ jumps between your
   prompts; Cmd/Ctrl+Alt+S opens a **Side Chat** — a side question with this
-  thread's context, in a pane beside it.
+  chat's context, in the workspace panel beside it. Several can be open at
+  once, one tab each ("+" starts another, the clock lists the closed ones).
+  It works beside a Herdr coding agent too (also `/side` in its composer, or
+  select words and "Ask in side chat"): the agent is not asked and not
+  interrupted, until **Bring back** quotes the side chat in its composer.
+  Beside an agent on another paired computer it runs in that computer's own
+  Alma, where the session and its files are.
 - **Composer** (bottom of the chat). Placeholder "Ask anything — @ for files,
   / for commands".
   - `@` mentions files, `/` lists commands, prompts and skills (prompts are
@@ -85,7 +94,7 @@ one-shot in-thread subagents via `Task`):
 
 - **Lead mode** (`/lead`, `alma lead`, bundled `lead` skill) — turns any Alma
   chat or Herdr chat into a coordinator that orchestrates persistent child
-  threads (`alma`, `claude`, `codex`, `pi`, `omp`, `amp`, `opencode`, `devin`, `agy`, `grok`, including on other paired
+  threads (`alma`, `claude`, `codex`, `pi`, `omp`, `amp`, `opencode`, `devin`, `hermes`, `agy`, `grok`, including on other paired
   computers with `--computer`). Right-click the New Chat button › **New lead**,
   or toggle **Lead mode** in a chat's menu. The lead can dynamically `spawn`,
   `attach` existing threads, `send` follow-ups, `read` full transcripts, `wait`,
@@ -178,7 +187,10 @@ Sections, top to bottom, with what each holds:
 - **Permissions** — the operating system permissions Alma needs
   (Accessibility, Screen Recording). Tool approval is under General ›
   Permission Request.
-- **Usage** — tokens and cost (Cmd/Ctrl+U opens it).
+- **Usage** — tokens and cost (Cmd/Ctrl+U opens it). In Bash,
+  `alma usage --since 1d --by model` (or `--by day`) prints the same numbers;
+  that one command answers "how much did this use", no need to open the
+  database or the app's files.
 - **About** — version and updates (Check for Updates).
 
 The search field at the top of Settings filters sections by name.

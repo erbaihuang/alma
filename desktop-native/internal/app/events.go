@@ -15,22 +15,30 @@ import (
 
 // handleEvent applies one /ws/threads frame. Runs on the UI thread.
 func (a *App) handleEvent(ev api.Event) {
+	if a.rc.dock && !a.ux34DockWants(ev) { // ux34_side_home.go
+		return
+	}
 	n4Ctx.main = true
 	defer func() { n4Ctx.main = false }()
 	defer a.ux28OnEvent(ev) // ux28_snooze.go: a snoozed thread that asks or fails wakes now
 	a.cvOnEvent(ev)
 	a.cvCrewOnEvent(ev)
 	a.pjOnEvent(ev)
-	a.qwNtOnEvent(ev) // desktop notifications (qw_nt_triggers.go)
+	if !a.rc.dock {
+		a.qwNtOnEvent(ev) // desktop notifications (qw_nt_triggers.go)
+	}
 	a.msgToolOnEvent(ev)
 	a.c2OnEvent(ev)   // c2_refs.go: date page live refresh
 	a.d6OnEvent(ev)   // d6_settings.go: personal_state_changed
 	a.botsOnEvent(ev) // bots_state.go: bot_state_changed, room_state_changed, thread_generating
 	a.w6OnEvent(ev)   // w6_imagegen.go: imageGeneratingThreadId
-	a.w4OnEvent(ev)   // w4_tts.go: auto-read replies, remote_host_status
+	if !a.rc.dock {
+		a.w4OnEvent(ev) // w4_tts.go: auto-read replies, remote_host_status
+	}
 	a.y2OnEvent(ev)   // y2_origin.go: generating_snapshot compacting, typing-indicator state
 	a.extOnEvent(ev)  // ext_live.go: a bot chat new to the list, with Show External Chats on
 	a.bdOnEvent(ev)   // bd_api.go: board_changed
+	a.memExtractOnEvent(ev)
 	a.lgOnEvent(ev)   // lg_page.go: legion_changed
 	if ev.Type == "lead_changed" || ev.Type == "legion_changed" {
 		a.leadRefreshAll()
@@ -112,7 +120,9 @@ func (a *App) handleEvent(ev api.Event) {
 			a.bumpThreadActivity(id, ev.Timestamp)
 			a.w8OnCompleted(ev) // w8_shell.go: UnreadThreadsContext
 			// gb1_analytics.go: the analytics event
-			a.gb1GenCompleted(ev)
+			if !a.rc.dock {
+				a.gb1GenCompleted(ev)
+			}
 		} else {
 			var d struct {
 				UnprocessedSteerCount int `json:"unprocessedSteerCount"`
@@ -157,8 +167,8 @@ func (a *App) handleEvent(ev api.Event) {
 		}
 
 	case "message_added", "message_updated":
-		var m api.Message
-		if err := json.Unmarshal(ev.Data, &m); err != nil {
+		m, err := ev.Message()
+		if err != nil {
 			log.Printf("%s: %v", ev.Type, err)
 			return
 		}
@@ -174,12 +184,8 @@ func (a *App) handleEvent(ev api.Event) {
 		}
 		a.onMessage(m, ev.Type == "message_added")
 	case "message_delta":
-		var d struct {
-			MessageID string      `json:"messageId"`
-			ThreadID  string      `json:"threadId"`
-			Deltas    []api.Delta `json:"deltas"`
-		}
-		if err := json.Unmarshal(ev.Data, &d); err != nil {
+		d, err := ev.Delta()
+		if err != nil {
 			log.Printf("message_delta: %v", err)
 			return
 		}
@@ -326,6 +332,10 @@ func (a *App) handleEvent(ev api.Event) {
 			if prev := a.ctxUsage[d.ThreadID]; u.OutputReserve == 0 && prev != nil && prev.ContextWindow == u.ContextWindow {
 				u.OutputReserve = prev.OutputReserve
 			}
+			if a.ctxSeq == nil {
+				a.ctxSeq = map[string]uint64{}
+			}
+			a.ctxSeq[d.ThreadID]++
 			a.ctxUsage[d.ThreadID] = &u
 		}
 
@@ -609,11 +619,11 @@ func (a *App) pickModel() string { return a.pickModelFor(a.current) }
 // one down: kept, the chip read "Select model..." and every send went out
 // with a model that cannot answer.
 func (a *App) pickModelFor(threadID string) string {
-	if parentID, ok := ux34DraftParent(threadID); ok {
+	if base, ok := ux34DraftBase(threadID); ok {
 		if m := a.ux34DraftModel(threadID); a.modelUsable(m) {
 			return m
 		}
-		return a.pickModelFor(parentID)
+		return a.pickModelFor(base)
 	}
 	if threadID != "" {
 		if ts := a.states[threadID]; ts != nil && ts.data != nil && a.modelUsable(ts.data.Model) {
@@ -639,13 +649,14 @@ func (a *App) pickModelFor(threadID string) string {
 }
 
 // modelUsable: set, and among the models this computer offers. Before the
-// list has loaded every set model counts, so nothing is passed over early.
+// list has loaded every set model counts, so nothing is passed over early;
+// once it has loaded empty, no set model is usable.
 func (a *App) modelUsable(key string) bool {
 	if key == "" {
 		return false
 	}
 	if len(a.models) == 0 {
-		return true
+		return !a.modelsLoaded
 	}
 	for i := range a.models {
 		if a.models[i].Key() == key {
@@ -687,7 +698,7 @@ func (a *App) sendTo(threadID, text string) {
 		"threadId":            threadID,
 		"tools":               []string{"__auto__"},
 		"enabledMCPServerIds": []string{},
-		"model":               a.pickModel(),
+		"model":               a.pickModelFor(threadID),
 		"userMessage":         map[string]any{"role": "user", "parts": parts},
 		"userMessageMetadata": map[string]any{"sentAtTimeZone": ianaZone(), "optimisticId": oid},
 		"fromQuickChat":       false,
@@ -695,6 +706,7 @@ func (a *App) sendTo(threadID, text string) {
 	if ts.data != nil && ts.data.ReasoningEffort != "" {
 		payload["reasoningEffort"] = ts.data.ReasoningEffort
 	}
+	a.ux34Restrict(threadID, payload) // ux34_side_agent.go: a side question reads
 	sock := a.socket
 	if sock == nil {
 		return
@@ -706,10 +718,12 @@ func (a *App) sendTo(threadID, text string) {
 			a.generating = map[string]bool{}
 		}
 		a.generating[threadID] = true
+		ux50Since[threadID] = time.Now() // the server's echo finds it generating already
 		ts.lastStreamAt = time.Now()
 	}
+	send := a.ux34Sender(threadID, sock, typ, payload) // ux34_side_agent.go
 	go func() {
-		err := sock.Send(a.ctx, typ, payload)
+		err := send()
 		if err != nil {
 			a.update(func() {
 				// The bubble never reached the server: removal with proof,
@@ -717,6 +731,7 @@ func (a *App) sendTo(threadID, text string) {
 				a.removeMessages(ts, []string{oid}, "rollback")
 				if !generating {
 					delete(a.generating, threadID)
+					delete(ux50Since, threadID)
 				}
 				// Graceful degradation: never drop the user's words on a blip.
 				if threadID != "" && strings.TrimSpace(a.draft[threadID]) == "" {
@@ -725,7 +740,10 @@ func (a *App) sendTo(threadID, text string) {
 					}
 					a.draft[threadID] = text
 				}
-				it := a.pushToast(toastError, i18n.T("chat.sendFailed", "Couldn't send message"), err.Error())
+				it := a.sendFailedToast(err)
+				if it == nil {
+					return
+				}
 				it.action = i18n.T("chat.loadRetry", "Retry")
 				it.onAction = func() {
 					if a.draft[threadID] == text {
@@ -788,12 +806,21 @@ func (a *App) watchOptimistic(sock *api.Socket, sent uint64, threadID, oid, typ 
 	})
 }
 
-func (a *App) stop(threadID string) {
+func (a *App) stop(threadID string) { a.stopWith(threadID, false) }
+
+// stopWith stops the thread's turn. goesOn: only to make way for the next
+// one, so the operation the chat commands is not stopped with it.
+func (a *App) stopWith(threadID string, goesOn bool) {
 	if a.socket == nil {
 		return
 	}
-	sock := a.socket
-	go func() { _ = sock.Send(a.ctx, "stop_generation", map[string]any{"threadId": threadID}) }()
+	a.held.takeBack(threadID) // send_hold.go: a message still waiting for the server
+	payload := map[string]any{"threadId": threadID}
+	if goesOn {
+		payload["goesOn"] = true
+	}
+	send := a.ux34Sender(threadID, a.socket, "stop_generation", payload)
+	go func() { _ = send() }()
 }
 
 func (a *App) regenerate(threadID, assistantID string) {
@@ -842,7 +869,13 @@ func (a *App) deleteMessage(threadID, messageID string) {
 	}
 	go func() {
 		if err := c.DeleteMessage(a.ctx, messageID); err != nil {
-			a.update(func() { a.showError(err.Error()); a.fetchThread(threadID) })
+			a.update(func() {
+				if ts := a.states[threadID]; ts != nil {
+					a.mpRollbackDeleteMessage(ts, messageID) // mp_messages.go: undo mpDeleteMessage
+				}
+				a.showError(err.Error())
+				a.fetchThread(threadID)
+			})
 		}
 	}()
 }
