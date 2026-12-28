@@ -469,6 +469,9 @@ func (a *App) Connect(base string) {
 	a.update(func() {
 		a.client = client
 		a.socket = sock
+		// A background room can ask before any chat or sidebar row is drawn.
+		// The server denies requests immediately when no client is listening.
+		a.msgPending()
 		a.backendErr = ""
 		a.settingsLoading = false
 		a.settingsLoadErr = ""
