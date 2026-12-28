@@ -16,7 +16,7 @@ if (existsSync(localFile)) {
     project.providerBaseURL = local.providerBaseURL ?? project.providerBaseURL;
     project.model = local.model ?? project.model;
 }
-const team = await loadTeam(dir, project.bots);
+const team = await loadTeam(dir, project.bots, project.botNamePrefix);
 const api = async (route, method = 'GET', body) => {
     const r = await fetch('http://127.0.0.1:23001/api' + route, {
         method,

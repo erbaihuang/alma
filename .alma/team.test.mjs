@@ -3,8 +3,15 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { loadTeam, setupTeam } from './team.mjs';
 
-const { bots: names } = JSON.parse(await readFile(new URL('project.json', import.meta.url)));
-const team = await loadTeam(import.meta.dirname, names);
+const { bots: names, botNamePrefix } = JSON.parse(await readFile(new URL('project.json', import.meta.url)));
+const team = await loadTeam(import.meta.dirname, names, botNamePrefix);
+
+test('project prefixes distinguish display names without changing handles, templates or room members', async () => {
+    const original = await loadTeam(import.meta.dirname, names);
+    assert.deepEqual(team.rooms, original.rooms);
+    assert.deepEqual(team.bots, original.bots.map(b => ({ ...b, name: 'Alma · ' + b.name })));
+    await assert.rejects(loadTeam(import.meta.dirname, names, '项'.repeat(22)), /Invalid/);
+});
 
 // Mirror the local API. Room summaries carry the thread id, not the workspace.
 function localAlma() {
@@ -19,7 +26,8 @@ function localAlma() {
         assert.equal(method, 'POST');
         if (route === '/bots') {
             assert.equal(body.createDm, false);
-            assert.ok(body.soul.includes(body.name));
+            assert.equal(body.name, 'Alma · ' + names[body.slug]);
+            assert.ok(body.soul.includes(names[body.slug]));
             const bot = { ...body, id: 'bot-' + bots.length, enabled: true };
             bots.push(bot);
             return bot;

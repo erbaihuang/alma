@@ -2,20 +2,24 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 // Read and validate the entire roster before the first request to Alma.
-export async function loadTeam(dir, names) {
+export async function loadTeam(dir, names, prefix = '') {
     const bots = [], rooms = [];
-    for (const [slug, name] of Object.entries(names)) {
+    if (typeof prefix !== 'string' || prefix !== prefix.trim() || /[\r\n]/.test(prefix)) {
+        throw new Error('Invalid botNamePrefix');
+    }
+    for (const [slug, role] of Object.entries(names)) {
         if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 32 || slug === 'alma') {
             throw new Error(`Invalid bot handle @${slug}`);
         }
-        if (typeof name !== 'string' || !name || name !== name.trim() || /[/\\:]/.test(name) ||
+        const name = prefix ? `${prefix} · ${role}` : role;
+        if (typeof role !== 'string' || !role || role !== role.trim() || /[/\\:]/.test(role) ||
             Buffer.byteLength(name) > 64 || bots.some(b => b.name === name)) {
             throw new Error(`Invalid or duplicate bot name: ${name}`);
         }
-        const soul = (await readFile(join(dir, 'bots', name + '.md'), 'utf8')).trim();
+        const soul = (await readFile(join(dir, 'bots', role + '.md'), 'utf8')).trim();
         const description = soul.split(/\r?\n/, 1)[0];
         if (!description || Buffer.byteLength(description) > 500) {
-            throw new Error(`Check the first line of bots/${name}.md`);
+            throw new Error(`Check the first line of bots/${role}.md`);
         }
         bots.push({ slug, name, description, soul });
     }

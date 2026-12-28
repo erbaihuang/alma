@@ -1,6 +1,7 @@
 {
   "providerBaseURL": "http://localhost:53187/v1",
   "model": "gpt-6.3-astra",
+  "botNamePrefix": "Alma",
   "bots": {
     "alma-pm": "产品经理",
     "alma-architect": "架构师",
