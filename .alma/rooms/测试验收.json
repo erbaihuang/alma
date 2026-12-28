@@ -1,0 +1,5 @@
+{
+  "description": "测试工程师复现并回归，开发工程师处理缺陷，产品经理确认验收预期。",
+  "members": ["alma-qa", "alma-developer", "alma-pm"],
+  "maxConsecutiveTurns": 6
+}

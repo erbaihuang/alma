@@ -1,0 +1,27 @@
+{
+  "providerBaseURL": "http://localhost:53187/v1",
+  "model": "gpt-6.3-astra",
+  "bots": {
+    "alma-pm": "产品经理",
+    "alma-architect": "架构师",
+    "alma-developer": "开发工程师",
+    "alma-qa": "测试工程师",
+    "alma-reviewer": "代码评审员"
+  },
+  "preferredSkills": [
+    "systematic-debugging",
+    "test-driven-development",
+    "verification-before-completion"
+  ],
+  "mcpServers": {
+    "context7": {
+      "entry": "@upstash/context7-mcp/dist/index.js",
+      "args": ["--transport", "stdio"]
+    },
+    "playwright": {
+      "entry": "@playwright/mcp/cli.js",
+      "args": ["--browser", "chrome", "--headless", "--isolated"],
+      "outputDir": "playwright-output"
+    }
+  }
+}

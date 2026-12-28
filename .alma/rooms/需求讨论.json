@@ -1,0 +1,5 @@
+{
+  "description": "产品经理梳理场景和验收条件，架构师评估实现约束，测试工程师补充边界用例。",
+  "members": ["alma-pm", "alma-architect", "alma-qa"],
+  "maxConsecutiveTurns": 6
+}

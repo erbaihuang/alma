@@ -1,0 +1,6 @@
+{
+  "description": "按验收编号对齐方案、开发、代码评审和回归结果。用 @ 点名当前需要接手的成员。",
+  "members": ["alma-pm", "alma-architect", "alma-developer", "alma-reviewer", "alma-qa"],
+  "reviewers": ["alma-reviewer"],
+  "maxConsecutiveTurns": 8
+}

@@ -1,0 +1,7 @@
+/mcp/playwright-output/
+/mcp/node_modules/
+/project.local.json
+/project-card-consult.json
+/todos-*.md
+/plan/
+/boards.json
