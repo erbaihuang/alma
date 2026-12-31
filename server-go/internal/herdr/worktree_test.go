@@ -14,6 +14,25 @@ import (
 	"github.com/yetone/alma/server-go/internal/jsonx"
 )
 
+func TestWindowsPathOfMsysTemp(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Git for Windows mounts")
+	}
+	tmp := filepath.Join(t.TempDir(), "user temp")
+	t.Setenv("TMP", tmp)
+	for p, want := range map[string]string{
+		"/tmp":                  tmp,
+		"/tmp/":                 tmp,
+		"/tmp/folder with a/b":  filepath.Join(tmp, "folder with a", "b"),
+		"/tmp2/repo":            `\tmp2\repo`,
+		"/c/tmp/worktrees/repo": `C:\tmp\worktrees\repo`,
+	} {
+		if got := windowsPathOfMsys(p); got != want {
+			t.Errorf("windowsPathOfMsys(%q) = %q, want %q", p, got, want)
+		}
+	}
+}
+
 // TestWorktreeGolden: workspace-dirs.ts and worktree.ts and their Go port
 // give the same answers to every case in testdata/worktree-cases.json
 // (worktree.golden.test.ts writes the golden).

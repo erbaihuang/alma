@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -682,6 +683,11 @@ var msysDriveRe = lazyre.New(`^/([a-zA-Z])(/.*)?$`)
 
 // windowsPathOfMsys is windowsPathOfMsys: /c/Users/x (MSYS) → C:\Users\x.
 func windowsPathOfMsys(p string) string {
+	// Git for Windows mounts the Windows temporary directory at /tmp.
+	// A worktree below it has no /c/ drive prefix in the shell's output.
+	if runtime.GOOS == "windows" && (p == "/tmp" || strings.HasPrefix(p, "/tmp/")) {
+		return filepath.Join(os.TempDir(), p[len("/tmp"):])
+	}
 	if m := msysDriveRe.FindStringSubmatch(p); m != nil && !strings.ContainsAny(p, "\n\r\u2028\u2029") {
 		rest := `\`
 		if m[2] != "" {

@@ -67,6 +67,13 @@ describe('parseWorktreeOutput', () => {
     it('MSYS paths become Windows ones', () => {
         expect(windowsPathOfMsys('/c/Users/x/alma/worktrees/app/a-b')).toBe('C:\\Users\\x\\alma\\worktrees\\app\\a-b');
     });
+
+    it.runIf(process.platform === 'win32')('resolves the MSYS temp mount at a path boundary', () => {
+        const tmp = process.env.TMP || os.tmpdir();
+        expect(windowsPathOfMsys('/tmp')).toBe(path.join(tmp));
+        expect(windowsPathOfMsys('/tmp/folder with a/b')).toBe(path.join(tmp, 'folder with a', 'b'));
+        expect(windowsPathOfMsys('/tmp2/repo')).toBe('\\tmp2\\repo');
+    });
 });
 
 describe.skipIf(process.platform === 'win32')('makeWorktree (sh + git)', () => {

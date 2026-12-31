@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { adjectives, animals, uniqueNamesGenerator } from 'unique-names-generator';
 import type { GitPrefs } from '../gitPrefs';
@@ -425,6 +426,10 @@ function gitForWindowsSh(): string | null {
 
 /** /c/Users/x (MSYS) → C:\Users\x. */
 export function windowsPathOfMsys(p: string): string {
+    // MSYS mounts the Windows temp directory at /tmp and prefers TMP over TEMP.
+    if (process.platform === 'win32' && (p === '/tmp' || p.startsWith('/tmp/'))) {
+        return path.join(process.env.TMP || os.tmpdir(), p.slice('/tmp/'.length));
+    }
     const m = /^\/([a-zA-Z])(\/.*)?$/.exec(p);
     if (m) return `${m[1].toUpperCase()}:${(m[2] ?? '\\').replace(/\//g, '\\')}`;
     return p.replace(/\//g, '\\');
