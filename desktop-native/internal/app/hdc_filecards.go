@@ -105,7 +105,7 @@ var (
 // reply that names none is read again after a few seconds, as the agent
 // may be about to write the file.
 func hdcReplyFiles(text, cwd, home string) []string {
-	if cwd == "" || !strings.Contains(text, "/") {
+	if cwd == "" || !strings.ContainsAny(text, "/\\") {
 		return nil
 	}
 	key := hdcReplyFilesKey{cwd: cwd, home: home, text: text}

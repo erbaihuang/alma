@@ -42,6 +42,11 @@ func TestOutReplyLinks(t *testing.T) {
 	if l := outReplyLinks("no links here", dir, home); l != nil {
 		t.Errorf("plain text gave %q", l)
 	}
+	// A plain native path has neither Markdown nor a forward slash on Windows.
+	bare := filepath.Join(dir, "a b.md")
+	if got := outReplyLinks(bare, dir, home); !reflect.DeepEqual(got, []string{bare}) {
+		t.Errorf("bare path %q gave %q", bare, got)
+	}
 }
 
 func TestOutCollectorOneFileTwoNames(t *testing.T) {

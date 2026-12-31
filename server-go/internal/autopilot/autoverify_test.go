@@ -103,6 +103,19 @@ func TestResolveVerifyLLMAndAutoRepair(t *testing.T) {
 	}
 }
 
+func TestMissingNodeVerifyScript(t *testing.T) {
+	spec := VerifySpec{Command: "node read-score.cjs"}
+	output := func(stack string) VerifyOutput {
+		return VerifyOutput{ExitCode: 1, FullOutput: "Error: Cannot find module 'missing.cjs'\n  code: 'MODULE_NOT_FOUND',\n  requireStack: " + stack}
+	}
+	if broken, _ := isBrokenVerifyCommand(output("[]"), spec); !broken {
+		t.Fatal("a missing Node entry script should trigger repair")
+	}
+	if broken, _ := isBrokenVerifyCommand(output("['read-score.cjs']"), spec); broken {
+		t.Fatal("a missing dependency in an existing check must remain a test failure")
+	}
+}
+
 func TestResolveVerifyEmptyRepoReviewFallback(t *testing.T) {
 	dir := t.TempDir()
 	res := ResolveVerify(context.Background(), ResolveVerifyInput{

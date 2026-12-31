@@ -116,6 +116,33 @@ func TestParseProgramMDAndPresets(t *testing.T) {
 	}
 }
 
+func TestProgramMDNodeCommands(t *testing.T) {
+	for _, cmd := range []string{
+		"node read-score.cjs",
+		`node "./checks/score report.mjs" --json`,
+		"node.exe --test test/score.js",
+		"npm test",
+		"npm run verify:score -- --json",
+		"pnpm test",
+		"uv run train.py",
+	} {
+		v, _, _ := ParseProgramMD("# Score\r\nRun `" + cmd + "` and minimize val_bpb.")
+		if v == nil || v.Command != cmd {
+			t.Errorf("command %q became %+v", cmd, v)
+		}
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "program.md"), []byte("Run `node read-score.cjs`."), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range DetectVerifyPresets(dir) {
+		if p.ID == "program-md" && p.Verify.Command == "node read-score.cjs" {
+			return
+		}
+	}
+	t.Fatal("no matching Node program.md preset")
+}
+
 func TestCircuitBreakers(t *testing.T) {
 	target := 0.0
 	best := 0.0

@@ -992,8 +992,8 @@ func ParseProgramMD(text string) (*VerifySpec, *Policy, string) {
 		TimeoutSec:     600,
 		SimplicityBias: strings.Contains(strings.ToLower(text), "simplicity"),
 	}
-	// Detect explicit command like `uv run train.py` or `python train.py`.
-	cmdRe := regexp.MustCompile("`(uv run [^`>]+|python3? [^`>]+|go test [^`>]+|pnpm [^`>]+|cargo [^`>]+)`")
+	// Keep the arguments of an explicit inline command, including quoted paths.
+	cmdRe := regexp.MustCompile("`((?:uv run|python3?|go test|pnpm|cargo|node(?:\\.exe)?|npm run)[ \\t]+[^`>\\r\\n]+|npm test(?:[ \\t]+[^`>\\r\\n]+)?)`")
 	if m := cmdRe.FindStringSubmatch(text); len(m) > 1 {
 		v.Command = strings.TrimSpace(m[1])
 	}

@@ -505,6 +505,13 @@ func isBrokenVerifyCommand(out VerifyOutput, spec VerifySpec) (bool, string) {
 		return true, "command not executable (exit 126)"
 	}
 	low := strings.ToLower(out.FullOutput)
+	// Node reports missing entry scripts and missing dependencies with the
+	// same error code. Only the former has an empty require stack.
+	if args := strings.Fields(spec.Command); len(args) >= 2 &&
+		(args[0] == "node" || args[0] == "node.exe") &&
+		strings.Contains(low, "cannot find module") && strings.Contains(low, "requirestack: []") {
+		return true, "missing Node entry script"
+	}
 	brokenMarkers := []string{
 		"command not found",
 		"not recognized as an internal or external command",
@@ -531,7 +538,6 @@ func isBrokenVerifyCommand(out VerifyOutput, spec VerifySpec) (bool, string) {
 	if out.DurationMs < 1500 && strings.Contains(low, "no such file or directory") {
 		return true, "missing path or binary"
 	}
-	_ = spec
 	return false, ""
 }
 

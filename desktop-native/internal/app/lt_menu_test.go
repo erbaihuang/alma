@@ -200,6 +200,10 @@ func TestTranslateMenuCloses(t *testing.T) {
 	if !r.a.ltMenuOpen("a2") || !r.shows() {
 		t.Fatal("the other reply's button did not open its own")
 	}
+	r.click(r.button(ltMenuFirst))
+	if !r.a.ltMenuOpen("a1") || !r.shows() {
+		t.Fatal("could not switch back to the first reply")
+	}
 	// Its reply gone from the screen, it is not left waiting.
 	r.a.current = ""
 	r.run(200 * time.Millisecond)
@@ -250,6 +254,9 @@ func TestTranslateMenuPlace(t *testing.T) {
 		}
 		if y < at.Y+at.H && y+h > at.Y {
 			t.Errorf("%v: (%v, %v) covers the button", at, x, y)
+		}
+		if x < at.X+at.W && x+w > at.X {
+			t.Errorf("%v: menu at x=%v covers another button in the same column", at, x)
 		}
 		if up := y < at.Y; up != (oy == 1) || ox < 0 || ox > 1 {
 			t.Errorf("%v: grows from (%v, %v)", at, ox, oy)

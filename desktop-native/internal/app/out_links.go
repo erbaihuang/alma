@@ -23,7 +23,7 @@ var outMdLinkRe = lazyre.New(`\]\(\s*(?:<([^<>\n]+)>|([^()<>\s]+))(?:\s+"[^"]*")
 // they come; code blocks are left out, as in the reply's own file links
 // (hdcLinkFilePaths).
 func outReplyLinks(text, cwd, home string) []string {
-	if !strings.Contains(text, "`") && !strings.Contains(text, "](") && !strings.Contains(text, "/") {
+	if !strings.ContainsAny(text, "`/\\") && !strings.Contains(text, "](") {
 		return nil
 	}
 	var out []string

@@ -86,7 +86,13 @@ func ltMenuPlace(ww, wh float32, at ui.Rect, w, h float32) (x, y, ox, oy float32
 		y, oy = at.Y-ltMenuGap-h, 1
 	}
 	y = max(mrCtxPad, min(y, wh-h-mrCtxPad))
-	x = max(mrCtxPad, min(at.X, ww-w-mrCtxPad))
+	// Short replies stack their translate buttons in one column. Keep the
+	// menu clear of it so a click on the next button reaches that reply.
+	x = at.X + at.W + ltMenuGap
+	if left := at.X - ltMenuGap - w; x+w > ww-mrCtxPad && left >= mrCtxPad {
+		x = left
+	}
+	x = max(mrCtxPad, min(x, ww-w-mrCtxPad))
 	ox = max(0, min((at.X+at.W/2-x)/w, 1))
 	return float32(math.Round(float64(x))), float32(math.Round(float64(y))), ox, oy
 }
